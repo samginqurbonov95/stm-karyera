@@ -9,7 +9,7 @@ import datetime as dt
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, Request, Form
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response, FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
@@ -27,6 +27,11 @@ if DB_URL.startswith("postgres://"):
     DB_URL = DB_URL.replace("postgres://", "postgresql://", 1)
 if DB_URL.startswith("sqlite"):
     os.makedirs(DATA_DIR, exist_ok=True)
+RESUME_DIR = os.path.join(DATA_DIR, "resumes")
+os.makedirs(RESUME_DIR, exist_ok=True)
+RESUME_EXT = ("pdf", "doc", "docx", "jpg", "jpeg", "png")
+RESUME_MAX = 10 * 1024 * 1024
+RESUME_RE = re.compile(r"^[a-f0-9]{32}\.(pdf|doc|docx|jpg|jpeg|png)$")
 
 engine = create_engine(DB_URL, pool_pre_ping=True,
                        connect_args={"check_same_thread": False} if DB_URL.startswith("sqlite") else {})
@@ -273,7 +278,7 @@ def form_page(req: Request):
 @app.post("/", response_class=HTMLResponse)
 async def form_submit(req: Request):
     f = await req.form()
-    form = {k: f.get(k, "").strip() for k in f.keys() if k != "languages"}
+    form = {k: (f.get(k) or "").strip() for k in f.keys() if k not in ("languages", "resume")}
     form["languages"] = f.getlist("languages")
     errors = {}
     kind = form.get("kind")
@@ -307,6 +312,25 @@ async def form_submit(req: Request):
                     errors["birth_date"] = "Tug'ilgan kun noto'g'ri"
             except ValueError:
                 errors["birth_date"] = "Tug'ilgan kun noto'g'ri"
+        # rezyume: yangi fayl yoki avval (xato bilan qaytgan anketada) yuklangani
+        up = f.get("resume")
+        if up is not None and getattr(up, "filename", ""):
+            ext = up.filename.rsplit(".", 1)[-1].lower() if "." in up.filename else ""
+            body = await up.read(RESUME_MAX + 1)
+            if ext not in RESUME_EXT:
+                errors["resume"] = "Faqat PDF, Word (doc, docx) yoki rasm (jpg, png) fayl yuklang"
+            elif len(body) > RESUME_MAX:
+                errors["resume"] = "Fayl hajmi 10 MB dan oshmasin"
+            elif not body:
+                errors["resume"] = "Fayl bo'sh"
+            else:
+                fn = secrets.token_hex(16) + "." + ext
+                with open(os.path.join(RESUME_DIR, fn), "wb") as fh:
+                    fh.write(body)
+                form["resume_file"], form["resume_name"] = fn, os.path.basename(up.filename)[:150]
+        if form.get("resume_file") and (not RESUME_RE.match(form["resume_file"])
+                                        or not os.path.exists(os.path.join(RESUME_DIR, form["resume_file"]))):
+            form["resume_file"] = form["resume_name"] = ""
         ph = norm_phone(form.get("phone"))
         if form.get("phone") and not ph:
             errors["phone"] = "Telefon raqam noto'g'ri. Masalan: 90 123 45 67"
@@ -314,6 +338,8 @@ async def form_submit(req: Request):
             return render(req, "form.html", places=PLACE_GROUPS, fields=FIELDS, staff_pos=positions(s, "staff"), subjects=positions(s, "teacher"),
                           form=form, errors=errors, narrow=True)
         data = {k: form.get(k) for k in FIELD_MAP if k not in ("fio", "phone", "birth_date", "subject")}
+        if form.get("resume_file"):
+            data["_resume_file"], data["_resume_name"] = form["resume_file"], form.get("resume_name") or form["resume_file"]
         c = Candidate(kind=kind, position_id=pos.id, position_name=pos.name, fio=form["fio"][:150], phone=ph,
                       birth_date=bd, data=json.dumps(data, ensure_ascii=False))
         s.add(c)
@@ -321,7 +347,7 @@ async def form_submit(req: Request):
         e = html.escape
         tg_send(f"🆕 <b>Yangi nomzod</b>\n👤 {e(c.fio)}, {age_of(bd)} yosh\n"
                 f"💼 {'O‘qituvchi' if kind == 'teacher' else 'Ma’muriyat'}: {e(pos.name)}\n"
-                f"📞 {e(ph)}\n⏳ Tajriba: {e(data.get('experience') or '-')}\n💰 Maosh: {e(data.get('salary') or '-')}")
+                f"📞 {e(ph)}\n{'📎 Rezyume yuklangan' + chr(10) if data.get('_resume_file') else ''}⏳ Tajriba: {e(data.get('experience') or '-')}\n💰 Maosh: {e(data.get('salary') or '-')}")
     return go("/rahmat")
 
 
@@ -441,7 +467,7 @@ def candidate_page(req: Request, cid: int):
         answers.append((label, ", ".join(v) if isinstance(v, list) else (v or "")))
     tg = (data.get("telegram") or "").strip().lstrip("@").replace("https://t.me/", "")
     ig = (data.get("instagram") or "").strip().lstrip("@").replace("https://www.instagram.com/", "").replace("https://instagram.com/", "").strip("/")
-    return render(req, "candidate.html", c=c, answers=answers, notes=notes, same=same, tg=tg, ig=ig, nav=nav_for(req),
+    return render(req, "candidate.html", c=c, d=data, req_err=req.query_params.get("xato") == "1", answers=answers, notes=notes, same=same, tg=tg, ig=ig, nav=nav_for(req),
                   back=req.headers.get("referer") if "/panel?" in (req.headers.get("referer") or "") else "/panel")
 
 
@@ -460,6 +486,50 @@ def set_status(req: Request, cid: int, status: str = Form(""), note: str = Form(
     return go(f"/panel/nomzod/{cid}")
 
 
+@app.post("/panel/nomzod/{cid}/qaror")
+def decide(req: Request, cid: int, decision: str = Form(""), comment: str = Form("")):
+    if (r := need_login(req)):
+        return r
+    comment = comment.strip()[:3000]
+    if decision not in ("approve", "reject") or not comment:
+        return go(f"/panel/nomzod/{cid}?xato=1#qaror")
+    with SessionLocal() as s:
+        c = s.get(Candidate, cid)
+        if not c:
+            return go("/panel")
+        d = json.loads(c.data or "{}")
+        new = "Qabul qilindi" if decision == "approve" else "Rad etildi"
+        d.update(_decision=decision, _decision_note=comment, _decision_by=who(req),
+                 _decision_at=lt(utcnow()))
+        c.data = json.dumps(d, ensure_ascii=False)
+        title = "✅ Anketa tasdiqlandi" if decision == "approve" else "❌ Anketa rad etildi"
+        if c.status != new:
+            s.add(Note(candidate_id=cid, author=who(req), text=f"Holat: «{c.status}» → «{new}»"))
+            c.status = new
+        s.add(Note(candidate_id=cid, author=who(req), text=f"{title}. Izoh: {comment}"))
+        s.commit()
+    return go(f"/panel/nomzod/{cid}")
+
+
+@app.get("/panel/nomzod/{cid}/rezyume")
+def resume_file(req: Request, cid: int, view: int = 0):
+    if (r := need_login(req)):
+        return r
+    with SessionLocal() as s:
+        c = s.get(Candidate, cid)
+    d = json.loads(c.data or "{}") if c else {}
+    fn = d.get("_resume_file") or ""
+    path = os.path.join(RESUME_DIR, fn)
+    if not RESUME_RE.match(fn) or not os.path.exists(path):
+        return HTMLResponse("Fayl topilmadi", status_code=404)
+    name = d.get("_resume_name") or fn
+    ext = fn.rsplit(".", 1)[-1]
+    if view and ext in ("pdf", "jpg", "jpeg", "png"):
+        mt = {"pdf": "application/pdf", "png": "image/png"}.get(ext, "image/jpeg")
+        return FileResponse(path, media_type=mt, filename=name, content_disposition_type="inline")
+    return FileResponse(path, filename=name)
+
+
 @app.get("/panel/excel")
 def export_excel(req: Request):
     if (r := need_login(req)):
@@ -471,7 +541,8 @@ def export_excel(req: Request):
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Nomzodlar"
-    head = ["Sana", "Holat", "Yo'nalish", "Lavozim / fan", "Yosh"] + [f[1] for f in FIELDS if f[0] != "subject"]
+    head = (["Sana", "Holat", "Yo'nalish", "Lavozim / fan", "Yosh"] + [f[1] for f in FIELDS if f[0] != "subject"]
+            + ["Rezyume", "Qaror izohi"])
     ws.append(head)
     for c in rows:
         d = json.loads(c.data or "{}")
@@ -489,6 +560,9 @@ def export_excel(req: Request):
             else:
                 v = d.get(key)
                 line.append(", ".join(v) if isinstance(v, list) else (v or ""))
+        line += ["Bor" if d.get("_resume_file") else "",
+                 (("Tasdiqlandi: " if d.get("_decision") == "approve" else "Rad etildi: ") + d["_decision_note"])
+                 if d.get("_decision_note") else ""]
         ws.append(line)
     for cell in ws[1]:
         cell.font = Font(bold=True, color="FFFFFF")
