@@ -3,8 +3,9 @@
 .hero{text-align:center;margin:6px 0 16px}.hero h1{font-size:24px;margin:0 0 6px;color:var(--b2)}.hero p{margin:0;color:var(--m)}
 .kinds{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .kind input{position:absolute;opacity:0;pointer-events:none}
-.kind span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:110px;border:2px solid var(--line);border-radius:16px;background:#fff;font-weight:800;color:var(--b2);font-size:17px;cursor:pointer;text-align:center;padding:10px;transition:.15s}
-.kind span i{font-style:normal;font-size:34px}
+.kind span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:130px;border:2px solid var(--line);border-radius:16px;background:#fff;font-weight:800;color:var(--b2);font-size:17px;cursor:pointer;text-align:center;padding:10px;transition:.15s}
+.kind span i{display:flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:18px;background:#eef4ff;color:var(--b);transition:.15s}.kind span i svg{width:46px;height:46px}.kind span:hover{border-color:var(--b)}
+.kind input:checked+span i{background:#fff;color:var(--b)}
 .kind input:checked+span{border-color:var(--b);background:var(--b);color:#fff;box-shadow:0 6px 18px rgba(0,71,171,.3)}
 .q{margin-top:18px}.q>label{margin:0 0 6px}.req{color:var(--r)}
 .ferr{color:var(--r);font-size:13px;font-weight:600;margin-top:4px}.q.bad input,.q.bad select,.q.bad textarea{border-color:var(--r)}
@@ -12,14 +13,21 @@
 .chip input:checked+span{background:var(--b);border-color:var(--b);color:#fff}
 textarea{min-height:84px;resize:vertical}
 .sec{display:none}.sec.on{display:block}
+.place .pick{display:none;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border:2px solid var(--b);border-radius:12px;background:#eef4ff;font-weight:700;color:var(--b2)}
+.place .pick button{background:none;border:0;color:var(--r);font-weight:700;cursor:pointer;padding:0;font-size:14px;width:auto;box-shadow:none}
+.place.has .pick{display:flex}.place.has .finder{display:none}
+.plist{max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;margin-top:8px;background:#fff}
+.plist .g{padding:7px 12px;font-size:12px;font-weight:800;color:var(--m);background:#f5f7fb;position:sticky;top:0}
+.plist .o{padding:10px 12px;cursor:pointer;border-top:1px solid #f0f2f6}.plist .o:hover{background:#eef4ff}
+.plist .none{padding:12px;color:var(--m)}
 </style>
 <div class="hero"><h1>«STM» o'quv markaziga ishga nomzodlar uchun anketa</h1><p>Barcha savollarga aniq va to'liq javob bering</p></div>
 {% if errors %}<div class="err">Ba'zi maydonlar to'ldirilmagan yoki xato. Qizil bilan belgilangan joylarni tekshiring.</div>{% endif %}
 <form method="post" class="card" id="f" novalidate>
 <div class="q {{ 'bad' if errors.kind }}"><label>Qaysi yo'nalishda ishlamoqchisiz? <span class="req">*</span></label>
 <div class="kinds">
-<label class="kind" style="margin:0"><input type="radio" name="kind" value="teacher" {% if form.kind=='teacher' %}checked{% endif %}><span><i>👩‍🏫</i>O'qituvchi</span></label>
-<label class="kind" style="margin:0"><input type="radio" name="kind" value="staff" {% if form.kind=='staff' %}checked{% endif %}><span><i>💼</i>Ma'muriyat xodimi</span></label>
+<label class="kind" style="margin:0"><input type="radio" name="kind" value="teacher" {% if form.kind=='teacher' %}checked{% endif %}><span><i><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="8" width="52" height="32" rx="4" fill="currentColor" opacity=".14"/><rect x="6" y="8" width="52" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 18h20M14 25h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M40 30l8-12" stroke="#DB222A" stroke-width="3" stroke-linecap="round"/><circle cx="46" cy="44" r="6" fill="currentColor"/><path d="M34 60c0-7 5-11 12-11s12 4 12 11" fill="currentColor"/></svg></i>O'qituvchi</span></label>
+<label class="kind" style="margin:0"><input type="radio" name="kind" value="staff" {% if form.kind=='staff' %}checked{% endif %}><span><i><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M24 16v-4a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v4" fill="none" stroke="currentColor" stroke-width="3.5"/><rect x="6" y="16" width="52" height="38" rx="6" fill="currentColor" opacity=".14"/><rect x="6" y="16" width="52" height="38" rx="6" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M6 32h52" stroke="currentColor" stroke-width="3.5"/><rect x="27" y="27" width="10" height="10" rx="2.5" fill="#DB222A"/></svg></i>Ma'muriyat xodimi</span></label>
 </div>{% if errors.kind %}<div class="ferr">{{errors.kind}}</div>{% endif %}</div>
 
 <div class="q sec {{ 'bad' if errors.position }}" id="sec-staff"><label>Qaysi lavozimga nomzodsiz? <span class="req">*</span></label>
@@ -36,6 +44,10 @@ textarea{min-height:84px;resize:vertical}
 {% if typ=='textarea' %}<textarea id="i_{{key}}" name="{{key}}" placeholder="{{ph}}" maxlength="3000">{{form[key] or ''}}</textarea>
 {% elif typ=='select' %}<select id="i_{{key}}" name="{{key}}"><option value="">— tanlang —</option>{% for o in opts %}<option {% if form[key]==o %}selected{% endif %}>{{o}}</option>{% endfor %}</select>
 {% elif typ=='multi' %}<div class="chips">{% for o in opts %}<label class="chip" style="margin:0"><input type="checkbox" name="{{key}}" value="{{o}}" {% if o in (form[key] or []) %}checked{% endif %}><span>{{o}}</span></label>{% endfor %}</div>
+{% elif typ=='place' %}<div class="place {{ 'has' if form[key] }}" id="pl_{{key}}"><input type="hidden" name="{{key}}" value="{{form[key] or ''}}">
+<div class="pick"><span class="pv">{{form[key] or ''}}</span><button type="button">O'zgartirish</button></div>
+<div class="finder"><input type="search" class="ps" placeholder="🔍 {{ph}}" autocomplete="off">
+<div class="plist">{% for g,items in places %}<div class="g">{{g}}</div>{% for it in items %}<div class="o" data-v="{{it}}">{{ it.split(', ',1)[1] if ', ' in it else it }}</div>{% endfor %}{% endfor %}<div class="none" hidden>Hech narsa topilmadi</div></div></div></div>
 {% elif typ=='date' %}<input id="i_{{key}}" type="date" name="{{key}}" value="{{form[key] or ''}}" max="2014-12-31" min="1945-01-01">
 {% elif typ=='tel' %}<input id="i_{{key}}" type="tel" inputmode="tel" name="{{key}}" value="{{form[key] or ''}}" placeholder="{{ph}}" autocomplete="tel">
 {% else %}<input id="i_{{key}}" name="{{key}}" value="{{form[key] or ''}}" placeholder="{{ph}}" maxlength="300">{% endif %}
@@ -49,6 +61,18 @@ const f=document.getElementById('f');
 function upd(){const k=(f.querySelector('input[name=kind]:checked')||{}).value;
 document.getElementById('sec-staff').classList.toggle('on',k==='staff');document.getElementById('sec-teacher').classList.toggle('on',k==='teacher');document.getElementById('rest').classList.toggle('on',!!k)}
 f.addEventListener('change',upd);upd();
+document.querySelectorAll('.place').forEach(pl=>{
+const h=pl.querySelector('input[type=hidden]'),q=pl.querySelector('.ps'),pv=pl.querySelector('.pv'),none=pl.querySelector('.none');
+const norm=t=>t.toLowerCase().replace(/[ʻʼ'‘’`´]/g,'').replace(/[^a-zа-яё0-9 ]/g,' ');
+function filt(){const w=norm(q.value).split(/\s+/).filter(Boolean);let any=false,grp=null,gshow=false;
+pl.querySelectorAll('.plist>div').forEach(d=>{if(d.classList.contains('g')){if(grp)grp.hidden=!gshow;grp=d;gshow=false;return}
+if(d.classList.contains('none'))return;const ok=w.every(x=>norm(d.dataset.v).includes(x));d.hidden=!ok;if(ok){any=true;gshow=true}});
+if(grp)grp.hidden=!gshow;none.hidden=any}
+q.addEventListener('input',filt);
+q.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault()});
+pl.querySelector('.plist').addEventListener('click',e=>{const o=e.target.closest('.o');if(!o)return;h.value=o.dataset.v;pv.textContent=o.dataset.v;pl.classList.add('has')});
+pl.querySelector('.pick button').addEventListener('click',()=>{h.value='';pl.classList.remove('has');q.value='';filt();q.focus()});
+});
 let sent=false;f.addEventListener('submit',()=>{if(sent)return false;sent=true});
 const bad=document.querySelector('.q.bad');if(bad)bad.scrollIntoView({block:'center'});
 </script>{% endblock %}
