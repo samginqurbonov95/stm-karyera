@@ -8,9 +8,18 @@
 <tr><th>Telefon</th><td><a href="tel:{{c.phone}}"><b>{{c.phone}}</b></a></td></tr>
 {% if tg %}<tr><th>Telegram</th><td><a href="https://t.me/{{tg}}" target="_blank">@{{tg}}</a></td></tr>{% endif %}
 {% if ig %}<tr><th>Instagram</th><td><a href="https://instagram.com/{{ig}}" target="_blank">@{{ig}}</a></td></tr>{% endif %}
+<tr><th>Rezyume</th><td>{% if d._resume_file %}<a class="btn light" style="padding:7px 12px;font-size:14px" href="/panel/nomzod/{{c.id}}/rezyume?view=1" target="_blank">📎 Ko'rish</a> <a href="/panel/nomzod/{{c.id}}/rezyume" style="margin-left:6px">Yuklab olish</a><div class="muted" style="font-size:13px;margin-top:4px;word-break:break-all">{{d._resume_name}}</div>{% else %}<span class="muted">Yuklanmagan</span>{% endif %}</td></tr>
 <tr><th>Anketa sanasi</th><td>{{c.created_at|lt}}</td></tr></table>
 {% if same %}<div class="info">Bu telefon raqami bilan avval ham anketa to'ldirilgan: {% for x in same %}<a href="/panel/nomzod/{{x.id}}">{{x.created_at|lt('%d.%m.%Y')}} — {{x.position_name}}</a>{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
 </div>
+<div class="card" id="qaror"><h3>Anketa bo'yicha qaror</h3>
+{% if d._decision %}<div class="{{ 'okmsg' if d._decision=='approve' else 'err' }}" style="font-weight:500"><b>{{ '✅ Tasdiqlangan' if d._decision=='approve' else '❌ Rad etilgan' }}</b> · {{d._decision_at}} · {{d._decision_by}}<div style="white-space:pre-wrap;margin-top:6px;color:var(--t)">{{d._decision_note}}</div></div>{% endif %}
+{% if req_err %}<div class="err">Izoh yozing va «Tasdiqlash» yoki «Rad etish» tugmasini bosing.</div>{% endif %}
+<form method="post" action="/panel/nomzod/{{c.id}}/qaror">
+<label>Izoh (nima uchun tasdiqlandi yoki rad etildi) <span style="color:var(--r)">*</span></label>
+<textarea name="comment" rows="3" style="min-height:80px" required placeholder="Masalan: suhbatdan yaxshi o'tdi, 15-dekabrdan sinovga chiqadi"></textarea>
+<div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><button name="decision" value="approve" class="green" style="flex:1;white-space:nowrap">✅ Tasdiqlash</button><button name="decision" value="reject" class="red" style="flex:1;white-space:nowrap">❌ Rad etish</button></div>
+</form></div>
 <form class="card" method="post" action="/panel/nomzod/{{c.id}}/holat"><h3>Holat va izoh</h3>
 <label>Holat</label><select name="status">{% for st in STATUSES %}<option {% if st==c.status %}selected{% endif %}>{{st}}</option>{% endfor %}</select>
 <label>Izoh (suhbat natijasi, qo'ng'iroq va h.k.)</label><textarea name="note" rows="3" style="min-height:80px"></textarea>

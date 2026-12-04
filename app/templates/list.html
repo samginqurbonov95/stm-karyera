@@ -18,7 +18,7 @@
 <div class="card scroll"><h3>Topildi: {{found}}</h3>
 <table><tr><th>Sana</th><th>Nomzod</th><th>Yo'nalish</th><th>Yosh</th><th>Tajriba</th><th>Ta'lim</th><th>Maosh</th><th>Telefon</th><th>Holat</th></tr>
 {% for r in rows %}{% set c=r.c %}<tr style="cursor:pointer" onclick="location='/panel/nomzod/{{c.id}}'">
-<td style="white-space:nowrap">{{c.created_at|lt}}</td><td><a href="/panel/nomzod/{{c.id}}"><b>{{c.fio}}</b></a></td>
+<td style="white-space:nowrap">{{c.created_at|lt}}</td><td><a href="/panel/nomzod/{{c.id}}"><b>{{c.fio}}</b></a>{% if r.d._resume_file %} <span title="Rezyume bor">📎</span>{% endif %}</td>
 <td>{{ "O'qituvchi" if c.kind=='teacher' else "Ma'muriyat" }}<div class="muted">{{c.position_name}}</div></td>
 <td>{{age_of(c.birth_date) or ''}}</td><td>{{r.d.experience or ''}}</td><td>{{r.d.education or ''}}</td><td>{{r.d.salary or ''}}</td>
 <td style="white-space:nowrap"><a href="tel:{{c.phone}}" onclick="event.stopPropagation()">{{c.phone}}</a></td>

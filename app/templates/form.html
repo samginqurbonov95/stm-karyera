@@ -20,10 +20,14 @@ textarea{min-height:84px;resize:vertical}
 .plist .g{padding:7px 12px;font-size:12px;font-weight:800;color:var(--m);background:#f5f7fb;position:sticky;top:0}
 .plist .o{padding:10px 12px;cursor:pointer;border-top:1px solid #f0f2f6}.plist .o:hover{background:#eef4ff}
 .plist .none{padding:12px;color:var(--m)}
+.upl{display:flex;align-items:center;gap:14px;margin:0;padding:16px;border:2px dashed #b9c9e6;border-radius:14px;background:#f7faff;cursor:pointer;transition:.15s}
+.upl:hover,.upl.on{border-color:var(--b);background:#eef4ff}.upl input{position:absolute;opacity:0;width:1px;height:1px}
+.upl .ui{flex:none;width:46px;height:46px;border-radius:12px;background:var(--b);color:#fff;display:flex;align-items:center;justify-content:center}.upl .ui svg{width:24px;height:24px}
+.upl .ut{display:flex;flex-direction:column;min-width:0}.upl .ut b{color:var(--b2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.upl .ut small{color:var(--m);font-weight:500}
 </style>
 <div class="hero"><h1>«STM» o'quv markaziga ishga nomzodlar uchun anketa</h1><p>Barcha savollarga aniq va to'liq javob bering</p></div>
 {% if errors %}<div class="err">Ba'zi maydonlar to'ldirilmagan yoki xato. Qizil bilan belgilangan joylarni tekshiring.</div>{% endif %}
-<form method="post" class="card" id="f" novalidate>
+<form method="post" class="card" id="f" enctype="multipart/form-data" novalidate>
 <div class="q {{ 'bad' if errors.kind }}"><label>Qaysi yo'nalishda ishlamoqchisiz? <span class="req">*</span></label>
 <div class="kinds">
 <label class="kind" style="margin:0"><input type="radio" name="kind" value="teacher" {% if form.kind=='teacher' %}checked{% endif %}><span><i><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="8" width="52" height="32" rx="4" fill="currentColor" opacity=".14"/><rect x="6" y="8" width="52" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 18h20M14 25h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M40 30l8-12" stroke="#DB222A" stroke-width="3" stroke-linecap="round"/><circle cx="46" cy="44" r="6" fill="currentColor"/><path d="M34 60c0-7 5-11 12-11s12 4 12 11" fill="currentColor"/></svg></i>O'qituvchi</span></label>
@@ -53,6 +57,12 @@ textarea{min-height:84px;resize:vertical}
 {% else %}<input id="i_{{key}}" name="{{key}}" value="{{form[key] or ''}}" placeholder="{{ph}}" maxlength="300">{% endif %}
 {% if errors[key] %}<div class="ferr">{{errors[key]}}</div>{% endif %}</div>
 {% endfor %}
+<div class="q {{ 'bad' if errors.resume }}"><label>Rezyume (CV) yuklang</label>
+<input type="hidden" name="resume_file" value="{{form.resume_file or ''}}"><input type="hidden" name="resume_name" value="{{form.resume_name or ''}}">
+<label class="upl" id="upl"><input type="file" name="resume" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+<span class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-5 5m5-5l5 5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+<span class="ut"><b id="upn">{{ form.resume_name or 'Faylni tanlang' }}</b><small>PDF, Word yoki rasm · 10 MB gacha</small></span></label>
+{% if errors.resume %}<div class="ferr">{{errors.resume}}</div>{% endif %}</div>
 <p style="margin-top:24px"><button class="big">Anketani yuborish</button></p>
 </div>
 </form>
@@ -73,6 +83,10 @@ q.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault()});
 pl.querySelector('.plist').addEventListener('click',e=>{const o=e.target.closest('.o');if(!o)return;h.value=o.dataset.v;pv.textContent=o.dataset.v;pl.classList.add('has')});
 pl.querySelector('.pick button').addEventListener('click',()=>{h.value='';pl.classList.remove('has');q.value='';filt();q.focus()});
 });
+(()=>{const u=document.getElementById('upl'),i=u.querySelector('input[type=file]'),n=document.getElementById('upn');
+if(document.querySelector('input[name=resume_file]').value)u.classList.add('on');
+i.addEventListener('change',()=>{const fl=i.files[0];if(!fl)return;if(fl.size>10485760){alert('Fayl hajmi 10 MB dan oshmasin');i.value='';return}
+n.textContent=fl.name;u.classList.add('on');document.querySelector('input[name=resume_file]').value=''})})();
 let sent=false;f.addEventListener('submit',()=>{if(sent)return false;sent=true});
 const bad=document.querySelector('.q.bad');if(bad)bad.scrollIntoView({block:'center'});
 </script>{% endblock %}
