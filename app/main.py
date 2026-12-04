@@ -16,6 +16,8 @@ from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy import create_engine, select, func, ForeignKey, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
+from .regions import PLACE_GROUPS, PLACES
+
 TZ = ZoneInfo("Asia/Tashkent")
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(APP_DIR)
@@ -41,12 +43,10 @@ FIELDS = [
     # kalit, savol, turi, variantlar, majburiy, placeholder
     ("fio", "Familiya, ism, otasining ismi", "text", None, True, "Masalan: Aliyev Vali Karimovich"),
     ("birth_date", "Tug'ilgan kun", "date", None, True, ""),
-    ("birth_place", "Tug'ilgan joy (viloyat, shahar/tuman, qishloq/mahalla)", "textarea", None, False, "Tug'ilgan joyingizni to'liq kiriting"),
+    ("birth_place", "Tug'ilgan joyingiz (viloyat, shahar/tuman)", "place", None, True, "Hududni izlang: masalan, Payariq"),
     ("address", "Hozirgi doimiy yashash joyingiz", "textarea", None, True, "Hozirgi yashash joyingizni to'liq kiriting"),
     ("marital", "Oilaviy holatingiz (uylangan yoki turmush qurgan)", "select",
      ["Uylangan / turmush qurgan", "Uylanmagan / turmush qurmagan"], True, ""),
-    ("father", "Otangizning ism-familiyasi", "text", None, False, ""),
-    ("mother", "Onangizning ism-familiyasi", "text", None, False, ""),
     ("education", "Ta'lim olganlik holatingiz", "select", ["Oliy", "To'liqsiz oliy", "O'rta maxsus"], True, ""),
     ("institution", "Oʻqiyotgan yoki bitirgan taʼlim muassasangiz", "text", None, False, ""),
     ("study_time", "Agar oʻqiyotgan bo'lsangiz, dars vaqtlaringiz", "select",
@@ -55,7 +55,6 @@ FIELDS = [
     ("experience", "Aynan shu sohada ish tajribangiz", "select", EXPERIENCE, True, ""),
     ("languages", "Qaysi tillarni bilasiz?", "multi",
      ["O'zbek", "Tojik", "Ingliz", "Rus", "Nemis", "Arab", "Yapon", "Fransuz", "Xitoy", "Boshqa"], True, ""),
-    ("hobby", "Boʻsh vaqtingizdagi asosiy mashgʻulotingiz", "textarea", None, False, ""),
     ("prev_jobs", "Avval ishlagan ish joylaringiz (har bir ishlagan joyingiz, ishlagan yillaringiz va ishlagan muddatingizni batafsil kiriting)",
      "textarea", None, False, ""),
     ("leave_reason", "Avvalgi ish joylaringizni tark etish sababi (aniq va batafsil bayon qiling)", "textarea", None, False, ""),
@@ -267,7 +266,7 @@ def positions(s, kind):
 @app.get("/", response_class=HTMLResponse)
 def form_page(req: Request):
     with SessionLocal() as s:
-        return render(req, "form.html", fields=FIELDS, staff_pos=positions(s, "staff"), subjects=positions(s, "teacher"),
+        return render(req, "form.html", places=PLACE_GROUPS, fields=FIELDS, staff_pos=positions(s, "staff"), subjects=positions(s, "teacher"),
                       form={}, errors={}, narrow=True)
 
 
@@ -298,6 +297,8 @@ async def form_submit(req: Request):
                 errors[key] = "Bu maydonni to'ldiring"
             elif opts and typ == "select" and val and val not in opts:
                 errors[key] = "Variantlardan birini tanlang"
+            elif typ == "place" and val and val not in PLACES:
+                errors[key] = "Hududni ro'yxatdan tanlang"
         bd = None
         if form.get("birth_date"):
             try:
@@ -310,7 +311,7 @@ async def form_submit(req: Request):
         if form.get("phone") and not ph:
             errors["phone"] = "Telefon raqam noto'g'ri. Masalan: 90 123 45 67"
         if errors:
-            return render(req, "form.html", fields=FIELDS, staff_pos=positions(s, "staff"), subjects=positions(s, "teacher"),
+            return render(req, "form.html", places=PLACE_GROUPS, fields=FIELDS, staff_pos=positions(s, "staff"), subjects=positions(s, "teacher"),
                           form=form, errors=errors, narrow=True)
         data = {k: form.get(k) for k in FIELD_MAP if k not in ("fio", "phone", "birth_date", "subject")}
         c = Candidate(kind=kind, position_id=pos.id, position_name=pos.name, fio=form["fio"][:150], phone=ph,
