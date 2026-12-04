@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block body %}
+<div class="head"><h2>Nomzodlar</h2><a class="btn light" href="/panel/excel?{{ request.query_params }}">⬇ Excel'ga yuklab olish</a></div>
+<div class="grid">
+<div class="stat"><b>{{total}}</b><span>Jami nomzodlar</span></div>
+<div class="stat s2"><b>{{new_today}}</b><span>Bugun kelgan</span></div>
+<div class="stat"><b>{{counts.get('Yangi',0)}}</b><span>Ko'rilmagan (yangi)</span></div>
+<div class="stat s2"><b>{{counts.get('Qabul qilindi',0)}}</b><span>Qabul qilingan</span></div>
+</div>
+<div class="chips" style="margin-bottom:12px"><a href="/panel" class="{{ 'on' if not p.get('status') }}">Hammasi</a>{% for st in STATUSES %}<a href="?status={{st|urlencode}}" class="{{ 'on' if p.get('status')==st }}">{{st}} ({{counts.get(st,0)}})</a>{% endfor %}</div>
+<form class="card row" method="get">
+<div><label>Qidirish (ism yoki telefon)</label><input name="q" value="{{p.get('q','')}}"></div>
+<div><label>Yo'nalish</label><select name="kind"><option value="">Hammasi</option><option value="teacher" {% if p.get('kind')=='teacher' %}selected{% endif %}>O'qituvchi</option><option value="staff" {% if p.get('kind')=='staff' %}selected{% endif %}>Ma'muriyat</option></select></div>
+<div><label>Lavozim / fan</label><select name="pos"><option value="">Hammasi</option>{% for x in all_pos %}<option value="{{x.id}}" {% if p.get('pos')==x.id|string %}selected{% endif %}>{{x.name}}{{ ' (fan)' if x.kind=='teacher' }}</option>{% endfor %}</select></div>
+<div><label>Holat</label><select name="status"><option value="">Hammasi</option>{% for st in STATUSES %}<option {% if p.get('status')==st %}selected{% endif %}>{{st}}</option>{% endfor %}</select></div>
+<div><label>Sanadan</label><input type="date" name="d1" value="{{p.get('d1','')}}"></div>
+<div><label>Sanagacha</label><input type="date" name="d2" value="{{p.get('d2','')}}"></div>
+<div style="max-width:140px"><button>Ko'rsatish</button></div></form>
+<div class="card scroll"><h3>Topildi: {{found}}</h3>
+<table><tr><th>Sana</th><th>Nomzod</th><th>Yo'nalish</th><th>Yosh</th><th>Tajriba</th><th>Ta'lim</th><th>Maosh</th><th>Telefon</th><th>Holat</th></tr>
+{% for r in rows %}{% set c=r.c %}<tr style="cursor:pointer" onclick="location='/panel/nomzod/{{c.id}}'">
+<td style="white-space:nowrap">{{c.created_at|lt}}</td><td><a href="/panel/nomzod/{{c.id}}"><b>{{c.fio}}</b></a></td>
+<td>{{ "O'qituvchi" if c.kind=='teacher' else "Ma'muriyat" }}<div class="muted">{{c.position_name}}</div></td>
+<td>{{age_of(c.birth_date) or ''}}</td><td>{{r.d.experience or ''}}</td><td>{{r.d.education or ''}}</td><td>{{r.d.salary or ''}}</td>
+<td style="white-space:nowrap"><a href="tel:{{c.phone}}" onclick="event.stopPropagation()">{{c.phone}}</a></td>
+<td><span class="tag {{STATUS_COLOR.get(c.status,'')}}">{{c.status}}</span></td></tr>
+{% else %}<tr><td colspan="9" class="muted">Nomzod topilmadi</td></tr>{% endfor %}</table></div>
+{% endblock %}

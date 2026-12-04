@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% block body %}
+<style>
+.hero{text-align:center;margin:6px 0 16px}.hero h1{font-size:24px;margin:0 0 6px;color:var(--b2)}.hero p{margin:0;color:var(--m)}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kind input{position:absolute;opacity:0;pointer-events:none}
+.kind span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:110px;border:2px solid var(--line);border-radius:16px;background:#fff;font-weight:800;color:var(--b2);font-size:17px;cursor:pointer;text-align:center;padding:10px;transition:.15s}
+.kind span i{font-style:normal;font-size:34px}
+.kind input:checked+span{border-color:var(--b);background:var(--b);color:#fff;box-shadow:0 6px 18px rgba(0,71,171,.3)}
+.q{margin-top:18px}.q>label{margin:0 0 6px}.req{color:var(--r)}
+.ferr{color:var(--r);font-size:13px;font-weight:600;margin-top:4px}.q.bad input,.q.bad select,.q.bad textarea{border-color:var(--r)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip input{position:absolute;opacity:0}.chip span{display:inline-block;padding:9px 14px;border:2px solid var(--line);border-radius:22px;font-weight:600;cursor:pointer;background:#fff}
+.chip input:checked+span{background:var(--b);border-color:var(--b);color:#fff}
+textarea{min-height:84px;resize:vertical}
+.sec{display:none}.sec.on{display:block}
+</style>
+<div class="hero"><h1>«STM» o'quv markaziga ishga nomzodlar uchun anketa</h1><p>Barcha savollarga aniq va to'liq javob bering</p></div>
+{% if errors %}<div class="err">Ba'zi maydonlar to'ldirilmagan yoki xato. Qizil bilan belgilangan joylarni tekshiring.</div>{% endif %}
+<form method="post" class="card" id="f" novalidate>
+<div class="q {{ 'bad' if errors.kind }}"><label>Qaysi yo'nalishda ishlamoqchisiz? <span class="req">*</span></label>
+<div class="kinds">
+<label class="kind" style="margin:0"><input type="radio" name="kind" value="teacher" {% if form.kind=='teacher' %}checked{% endif %}><span><i>👩‍🏫</i>O'qituvchi</span></label>
+<label class="kind" style="margin:0"><input type="radio" name="kind" value="staff" {% if form.kind=='staff' %}checked{% endif %}><span><i>💼</i>Ma'muriyat xodimi</span></label>
+</div>{% if errors.kind %}<div class="ferr">{{errors.kind}}</div>{% endif %}</div>
+
+<div class="q sec {{ 'bad' if errors.position }}" id="sec-staff"><label>Qaysi lavozimga nomzodsiz? <span class="req">*</span></label>
+<select name="position"><option value="">— tanlang —</option>{% for p in staff_pos %}<option value="{{p.id}}" {% if form.position==p.id|string %}selected{% endif %}>{{p.name}}</option>{% endfor %}</select>
+{% if errors.position %}<div class="ferr">{{errors.position}}</div>{% endif %}</div>
+
+<div class="q sec {{ 'bad' if errors.subject }}" id="sec-teacher"><label>Qaysi fandan dars berasiz? <span class="req">*</span></label>
+<select name="subject"><option value="">— tanlang —</option>{% for p in subjects %}<option value="{{p.id}}" {% if form.subject==p.id|string %}selected{% endif %}>{{p.name}}</option>{% endfor %}</select>
+{% if errors.subject %}<div class="ferr">{{errors.subject}}</div>{% endif %}</div>
+
+<div id="rest" class="sec">
+{% for key,label,typ,opts,req,ph in fields if typ != 'subject' %}
+<div class="q {{ 'bad' if errors[key] }}"><label for="i_{{key}}">{{label}}{% if req %} <span class="req">*</span>{% endif %}</label>
+{% if typ=='textarea' %}<textarea id="i_{{key}}" name="{{key}}" placeholder="{{ph}}" maxlength="3000">{{form[key] or ''}}</textarea>
+{% elif typ=='select' %}<select id="i_{{key}}" name="{{key}}"><option value="">— tanlang —</option>{% for o in opts %}<option {% if form[key]==o %}selected{% endif %}>{{o}}</option>{% endfor %}</select>
+{% elif typ=='multi' %}<div class="chips">{% for o in opts %}<label class="chip" style="margin:0"><input type="checkbox" name="{{key}}" value="{{o}}" {% if o in (form[key] or []) %}checked{% endif %}><span>{{o}}</span></label>{% endfor %}</div>
+{% elif typ=='date' %}<input id="i_{{key}}" type="date" name="{{key}}" value="{{form[key] or ''}}" max="2014-12-31" min="1945-01-01">
+{% elif typ=='tel' %}<input id="i_{{key}}" type="tel" inputmode="tel" name="{{key}}" value="{{form[key] or ''}}" placeholder="{{ph}}" autocomplete="tel">
+{% else %}<input id="i_{{key}}" name="{{key}}" value="{{form[key] or ''}}" placeholder="{{ph}}" maxlength="300">{% endif %}
+{% if errors[key] %}<div class="ferr">{{errors[key]}}</div>{% endif %}</div>
+{% endfor %}
+<p style="margin-top:24px"><button class="big red">Anketani yuborish</button></p>
+</div>
+</form>
+<script>
+const f=document.getElementById('f');
+function upd(){const k=(f.querySelector('input[name=kind]:checked')||{}).value;
+document.getElementById('sec-staff').classList.toggle('on',k==='staff');document.getElementById('sec-teacher').classList.toggle('on',k==='teacher');document.getElementById('rest').classList.toggle('on',!!k)}
+f.addEventListener('change',upd);upd();
+let sent=false;f.addEventListener('submit',()=>{if(sent)return false;sent=true});
+const bad=document.querySelector('.q.bad');if(bad)bad.scrollIntoView({block:'center'});
+</script>{% endblock %}

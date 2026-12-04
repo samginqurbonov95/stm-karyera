@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block body %}<h2>Lavozimlar va fanlar</h2>
+{% if info %}<div class="okmsg">{{info}}</div>{% endif %}
+<div class="info">«Ma'muriyat xodimi» tanlagan nomzodga <b>lavozimlar</b>, «O'qituvchi» tanlaganga <b>fanlar</b> ro'yxati chiqadi. «Faol» belgisi olinsa, anketada ko'rinmaydi (eski nomzodlar saqlanib qoladi). Tartib raqami kichigi yuqorida turadi.</div>
+<div class="cols">
+{% for kind,title,items in [('staff',"Ma'muriyat lavozimlari",staff_pos),('teacher',"O'qituvchilar uchun fanlar",subjects)] %}
+<form class="card" method="post"><input type="hidden" name="kind" value="{{kind}}"><h3>{{title}}</h3>
+<table><tr><th>Nomi</th><th style="width:80px">Tartib</th><th style="width:60px">Faol</th><th style="width:70px">Nomzod</th></tr>
+{% for x in items %}<tr><td><input type="hidden" name="pid" value="{{x.id}}"><input name="name" value="{{x.name}}"></td><td><input type="number" name="sort" value="{{x.sort}}"></td>
+<td style="text-align:center"><input type="checkbox" name="active" value="{{x.id}}" {% if x.active %}checked{% endif %}></td><td>{{cnt.get(x.id,0)}}</td></tr>{% endfor %}
+{% for k in range(3) %}<tr><td><input type="hidden" name="pid" value="new"><input name="name" placeholder="+ yangi {{ 'lavozim' if kind=='staff' else 'fan' }}"></td><td><input type="number" name="sort" value="{{ items|length + k }}"></td><td></td><td></td></tr>{% endfor %}
+</table><p><button class="big">✓ Saqlash</button></p></form>{% endfor %}
+</div>{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block body %}<div class="card" style="margin-top:30px"><h2 style="text-align:center">Nomzodlar paneli</h2>
+{% if err %}<div class="err">{{err}}</div>{% endif %}
+{% if first %}<div class="info">Birinchi kirish. Rahbar paroli uchun o'zingiz parol o'ylab toping (kamida 8 belgi).</div>{% endif %}
+<form method="post">{% if not first %}<label>Login</label><input name="login" placeholder="Rahbar uchun bo'sh qoldiring" autocapitalize="off" autocomplete="username">{% endif %}
+<label>{{ 'Yangi parol' if first else 'Parol' }}</label><input type="password" name="password" required autofocus>
+{% if first %}<label>Parolni takrorlang</label><input type="password" name="password2" required>{% endif %}
+<p><button class="big">{{ 'Parolni o\'rnatish va kirish' if first else 'Kirish' }}</button></p></form></div>{% endblock %}

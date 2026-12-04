@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block body %}
+<p><a href="{{back}}">← Nomzodlar ro'yxati</a></p>
+<div class="head"><h2>{{c.fio}}</h2><span class="tag {{STATUS_COLOR.get(c.status,'')}}" style="font-size:15px;padding:6px 14px">{{c.status}}</span></div>
+<div class="cols">
+<div class="card"><h3>Asosiy ma'lumot</h3><table>
+<tr><th>Yo'nalish</th><td>{{ "O'qituvchi" if c.kind=='teacher' else "Ma'muriyat xodimi" }} — <b>{{c.position_name}}</b></td></tr>
+<tr><th>Yoshi</th><td>{{age_of(c.birth_date) or '—'}} {% if c.birth_date %}<span class="muted">({{c.birth_date.strftime('%d.%m.%Y')}})</span>{% endif %}</td></tr>
+<tr><th>Telefon</th><td><a href="tel:{{c.phone}}"><b>{{c.phone}}</b></a></td></tr>
+{% if tg %}<tr><th>Telegram</th><td><a href="https://t.me/{{tg}}" target="_blank">@{{tg}}</a></td></tr>{% endif %}
+{% if ig %}<tr><th>Instagram</th><td><a href="https://instagram.com/{{ig}}" target="_blank">@{{ig}}</a></td></tr>{% endif %}
+<tr><th>Anketa sanasi</th><td>{{c.created_at|lt}}</td></tr></table>
+{% if same %}<div class="info">Bu telefon raqami bilan avval ham anketa to'ldirilgan: {% for x in same %}<a href="/panel/nomzod/{{x.id}}">{{x.created_at|lt('%d.%m.%Y')}} — {{x.position_name}}</a>{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+</div>
+<form class="card" method="post" action="/panel/nomzod/{{c.id}}/holat"><h3>Holat va izoh</h3>
+<label>Holat</label><select name="status">{% for st in STATUSES %}<option {% if st==c.status %}selected{% endif %}>{{st}}</option>{% endfor %}</select>
+<label>Izoh (suhbat natijasi, qo'ng'iroq va h.k.)</label><textarea name="note" rows="3" style="min-height:80px"></textarea>
+<p><button>Saqlash</button></p>
+{% for n in notes %}<div style="border-top:1px solid var(--line);padding:8px 0"><div class="muted">{{n.ts|lt}} · {{n.author}}</div><div style="white-space:pre-wrap">{{n.text}}</div></div>{% endfor %}
+</form></div>
+<div class="card"><h3>Anketa javoblari</h3><table>
+{% for label,val in answers %}<tr><th style="width:38%;text-transform:none;font-size:13px;letter-spacing:0">{{label}}</th><td style="white-space:pre-wrap">{{val or '—'}}</td></tr>{% endfor %}</table></div>
+{% endblock %}

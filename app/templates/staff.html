@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block body %}<h2>Xodimlar (nomzodlarni ko'radiganlar)</h2>
+{% if info %}<div class="okmsg">{{info}}</div>{% endif %}{% if err %}<div class="err">{{err}}</div>{% endif %}
+<div class="info">Bu yerda qo'shilgan xodim (masalan, HR yoki bosh administrator) panelga login va parol bilan kirib, nomzodlarni ko'radi, holatini o'zgartiradi, izoh yozadi va lavozimlarni boshqaradi.</div>
+<div class="card scroll"><table><tr><th>Ism</th><th>Login</th><th>Yangi parol</th><th>Faol</th><th></th></tr>
+{% for a in items %}<tr><td><form id="s{{a.id}}" method="post"><input type="hidden" name="id" value="{{a.id}}"></form><input form="s{{a.id}}" name="name" value="{{a.name}}"></td>
+<td><input form="s{{a.id}}" name="login" value="{{a.login}}"></td><td><input form="s{{a.id}}" type="password" name="password" placeholder="o'zgartirish uchun" autocomplete="new-password"></td>
+<td><input form="s{{a.id}}" type="checkbox" name="active" value="1" {% if a.active %}checked{% endif %}></td><td><button form="s{{a.id}}" class="sm">Saqlash</button></td></tr>
+{% else %}<tr><td colspan="5" class="muted">Hali xodim qo'shilmagan</td></tr>{% endfor %}</table></div>
+<form class="card row" method="post"><h3 style="flex-basis:100%">Xodim qo'shish</h3>
+<div><label>Ism familiya</label><input name="name" required></div><div><label>Login (lotin harflari)</label><input name="login" required autocapitalize="off"></div>
+<div><label>Parol (kamida 6 belgi)</label><input type="password" name="password" required autocomplete="new-password"></div><div style="max-width:150px"><button>Qo'shish</button></div></form>{% endblock %}

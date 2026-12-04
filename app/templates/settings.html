@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block body %}<h2>Sozlamalar</h2>
+{% if info %}<div class="okmsg">{{info}}</div>{% endif %}{% if err %}<div class="err">{{err}}</div>{% endif %}
+<div class="cols">
+<form class="card" method="post" action="/panel/sozlamalar/bot"><h3>Yangi nomzod haqida Telegram xabari (ixtiyoriy)</h3>
+<p>{% if bot_ready and chat_ready %}<span class="tag ok">Ulangan</span>{% else %}<span class="tag">Ulanmagan</span>{% endif %}</p>
+<label>Bot tokeni</label><input type="password" name="token" placeholder="{{ 'o\'zgartirish uchun' if bot_ready else '123456789:AA...' }}">
+<label>Xabar boradigan chat yoki guruh ID</label><input name="chat" placeholder="masalan: -1001234567890">
+<p class="muted">Botni guruhga qo'shing va guruh ID raqamini yozing. Bo'sh qoldirilsa, sayt Telegramsiz ishlayveradi.</p>
+<p><button>Saqlash</button></p></form>
+<form class="card" method="post" action="/panel/sozlamalar/parol"><h3>Rahbar paroli</h3>
+<label>Eski parol</label><input type="password" name="old" required><label>Yangi parol</label><input type="password" name="password" required>
+<label>Takrorlang</label><input type="password" name="password2" required><p><button>O'zgartirish</button></p></form>
+</div>{% endblock %}
