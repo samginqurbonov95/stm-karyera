@@ -23,12 +23,23 @@
 <div style="max-width:110px"><label>Yoshi (gacha)</label><input type="number" name="a2" min="14" max="80" value="{{p.get('a2','')}}"></div>
 <div style="max-width:140px"><button>Ko'rsatish</button></div>{% if p %}<div style="max-width:120px"><a class="btn light" href="/panel">Tozalash</a></div>{% endif %}</form>
 <div class="card scroll"><h3>Topildi: {{found}}</h3>
-<table><tr><th>Sana</th><th>Nomzod</th><th>Yo'nalish</th><th>Yosh</th><th>Yashash joyi</th><th>Tajriba</th><th>Ta'lim</th><th>Qancha ishlaydi</th><th>Sertifikat</th><th>Maosh</th><th>Telefon</th><th>Holat</th></tr>
+<table><tr><th>Sana</th><th>Nomzod</th><th>Yo'nalish</th><th>Yosh</th><th>Yashash joyi</th><th>Tajriba</th><th>Ta'lim</th><th>Qancha ishlaydi</th><th>Sertifikat</th><th>Maosh</th><th>Telefon</th><th>Holat</th><th>Saralash</th></tr>
 {% for r in rows %}{% set c=r.c %}<tr style="cursor:pointer" onclick="location='/panel/nomzod/{{c.id}}'">
 <td style="white-space:nowrap">{{c.created_at|lt}}</td><td><a href="/panel/nomzod/{{c.id}}"><b>{{c.fio}}</b></a>{% if r.d._resume_file %} <span title="Rezyume bor">📎</span>{% endif %}</td>
 <td>{{ "O'qituvchi" if c.kind=='teacher' else "Ma'muriyat" }}<div class="muted">{{c.position_name}}</div></td>
 <td>{{age_of(c.birth_date) or ''}}</td><td style="max-width:200px;font-size:13px">{{ (r.d.address or '')[:70] }}{{ '…' if (r.d.address or '')|length>70 }}</td><td>{{r.d.experience or ''}}</td><td>{{r.d.education or ''}}</td><td>{{r.d.duration or ''}}</td><td style="max-width:220px;font-size:13px">{{ (r.d.certificates or '')[:80] }}{{ '…' if (r.d.certificates or '')|length>80 }}</td><td>{{r.d.salary or ''}}</td>
 <td style="white-space:nowrap"><a href="tel:{{c.phone}}" onclick="event.stopPropagation()">{{c.phone}}</a></td>
-<td><span class="tag {{STATUS_COLOR.get(c.status,'')}}">{{c.status}}</span></td></tr>
-{% else %}<tr><td colspan="12" class="muted">Nomzod topilmadi</td></tr>{% endfor %}</table></div>
+<td><span class="tag {{STATUS_COLOR.get(c.status,'')}}" id="st{{c.id}}">{{c.status}}</span></td>
+<td style="white-space:nowrap" onclick="event.stopPropagation()"><button type="button" class="qd ok {{ 'on' if r.d._decision=='approve' }}" title="Tasdiqlash" onclick="qd({{c.id}},'approve',this)">✅</button><button type="button" class="qd no {{ 'on' if r.d._decision=='reject' }}" title="Rad etish" onclick="qd({{c.id}},'reject',this)">❌</button></td></tr>
+{% else %}<tr><td colspan="13" class="muted">Nomzod topilmadi</td></tr>{% endfor %}</table></div>
+<style>.qd{width:40px;height:36px;padding:0;margin:0 3px;border-radius:10px;background:#eef2f8!important;border:2px solid transparent;font-size:17px;line-height:1;opacity:.55}
+.qd:hover{opacity:1}.qd.ok.on{background:#e3f6ea!important;border-color:#1f9d55;opacity:1}.qd.no.on{background:#fde8e8!important;border-color:#d92d20;opacity:1}
+tr.dec-approve td{background:#f3fbf6}tr.dec-reject td{background:#fdf4f4}</style>
+<script>
+document.querySelectorAll('.qd.on').forEach(b=>b.closest('tr').classList.add(b.classList.contains('ok')?'dec-approve':'dec-reject'));
+async function qd(id,dec,btn){const tr=btn.closest('tr');const fd=new FormData();fd.append('decision',dec);fd.append('fast','1');
+ btn.disabled=true;try{const r=await fetch('/panel/nomzod/'+id+'/qaror',{method:'POST',body:fd});const j=await r.json();
+ if(j.ok){tr.querySelectorAll('.qd').forEach(x=>x.classList.remove('on'));btn.classList.add('on');tr.classList.remove('dec-approve','dec-reject');tr.classList.add('dec-'+dec);
+ const s=document.getElementById('st'+id);s.textContent=j.status;s.className='tag '+(dec=='approve'?'ok':'r')}}catch(e){alert('Xatolik, qayta urinib ko\'ring')}btn.disabled=false}
+</script>
 {% endblock %}
