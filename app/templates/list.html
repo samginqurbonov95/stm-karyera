@@ -1,10 +1,10 @@
 {% extends "base.html" %}{% block body %}
 <div class="head"><h2>Nomzodlar</h2><a class="btn light" href="/panel/excel?{{ request.query_params }}">⬇ Excel'ga yuklab olish</a></div>
 <div class="grid">
-<div class="stat"><b>{{total}}</b><span>Jami nomzodlar</span></div>
-<div class="stat s2"><b>{{new_today}}</b><span>Bugun kelgan</span></div>
-<div class="stat"><b>{{counts.get('Yangi',0)}}</b><span>Ko'rilmagan (yangi)</span></div>
-<div class="stat s2"><b>{{counts.get('Qabul qilindi',0)}}</b><span>Qabul qilingan</span></div>
+<a class="stat" href="/panel"><b>{{total}}</b><span>Jami nomzodlar</span></a>
+<a class="stat s2" href="/panel?d1={{today_s}}&d2={{today_s}}"><b>{{new_today}}</b><span>Bugun kelgan</span></a>
+<a class="stat" href="/panel?status=Yangi"><b>{{counts.get('Yangi',0)}}</b><span>Ko'rilmagan (yangi)</span></a>
+<a class="stat s2" href="/panel?status={{'Qabul qilindi'|urlencode}}"><b>{{counts.get('Qabul qilindi',0)}}</b><span>Qabul qilingan</span></a>
 </div>
 <div class="chips" style="margin-bottom:12px"><a href="/panel" class="{{ 'on' if not p.get('status') }}">Hammasi</a>{% for st in STATUSES %}<a href="?status={{st|urlencode}}" class="{{ 'on' if p.get('status')==st }}">{{st}} ({{counts.get(st,0)}})</a>{% endfor %}</div>
 <form class="card row" method="get">
@@ -33,7 +33,8 @@
 <td><span class="tag {{STATUS_COLOR.get(c.status,'')}}" id="st{{c.id}}">{{c.status}}</span></td>
 <td style="white-space:nowrap" onclick="event.stopPropagation()"><button type="button" class="qd ok {{ 'on' if r.d._decision=='approve' }}" title="Tasdiqlash" onclick="qd({{c.id}},'approve',this)">✅</button><button type="button" class="qd no {{ 'on' if r.d._decision=='reject' }}" title="Rad etish" onclick="qd({{c.id}},'reject',this)">❌</button></td></tr>
 {% else %}<tr><td colspan="13" class="muted">Nomzod topilmadi</td></tr>{% endfor %}</table></div>
-<style>.qd{width:40px;height:36px;padding:0;margin:0 3px;border-radius:10px;background:#eef2f8!important;border:2px solid transparent;font-size:17px;line-height:1;opacity:.55}
+<style>a.stat{display:block;text-decoration:none;color:inherit;cursor:pointer;transition:transform .15s,box-shadow .15s}a.stat:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,71,171,.15)}
+.qd{width:40px;height:36px;padding:0;margin:0 3px;border-radius:10px;background:#eef2f8!important;border:2px solid transparent;font-size:17px;line-height:1;opacity:.55}
 .qd:hover{opacity:1}.qd.ok.on{background:#e3f6ea!important;border-color:#1f9d55;opacity:1}.qd.no.on{background:#fde8e8!important;border-color:#d92d20;opacity:1}
 tr.dec-approve td{background:#f3fbf6}tr.dec-reject td{background:#fdf4f4}</style>
 <script>
