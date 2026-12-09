@@ -427,7 +427,8 @@ def query_candidates(s, p):
         if len(digits) >= 4:
             cond = cond | Candidate.phone.like(f"%{digits}%")
         q = q.where(cond)
-    rows = s.scalars(q.order_by(Candidate.created_at.desc())).all()
+    order = (Candidate.created_at.asc(), Candidate.id.asc()) if p.get("sort") == "old" else (Candidate.created_at.desc(), Candidate.id.desc())
+    rows = s.scalars(q.order_by(*order)).all()
     return [c for c in rows if extra_match(c, p)]
 
 
@@ -488,7 +489,8 @@ def panel(req: Request):
     F = {k: FIELD_MAP[k][3] for k in ("duration", "experience", "education", "languages", "marital")}
     sam = next((r for r in __import__("app.regions", fromlist=["REGIONS"]).REGIONS if r[0].startswith("Samarqand")), None)
     places = sorted(set((sam[1] + sam[2]) if sam else []))
-    return render(req, "list.html", places=places, F=F, more=any(p.get(k) for k in ("addr", "cert", "certq", "dur", "exp", "edu", "lang", "a1", "a2", "marital")), rows=rows_view, found=len(rows), p=p, all_pos=all_pos, counts=counts,
+    fresh = utcnow() - dt.timedelta(hours=24)
+    return render(req, "list.html", fresh=fresh, places=places, F=F, more=any(p.get(k) for k in ("addr", "cert", "certq", "dur", "exp", "edu", "lang", "a1", "a2", "marital")), rows=rows_view, found=len(rows), p=p, all_pos=all_pos, counts=counts,
                   new_today=new_today, total=total, nav=nav_for(req))
 
 
