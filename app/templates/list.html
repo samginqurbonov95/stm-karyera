@@ -14,14 +14,21 @@
 <div><label>Holat</label><select name="status"><option value="">Hammasi</option>{% for st in STATUSES %}<option {% if p.get('status')==st %}selected{% endif %}>{{st}}</option>{% endfor %}</select></div>
 <div><label>Sanadan</label><input type="date" name="d1" value="{{p.get('d1','')}}"></div>
 <div><label>Sanagacha</label><input type="date" name="d2" value="{{p.get('d2','')}}"></div>
-<div style="max-width:140px"><button>Ko'rsatish</button></div></form>
+<div style="flex-basis:100%;height:0;min-width:100%;border-top:1px dashed #d9e1ee;margin:2px 0"></div>
+<div><label>Yashash joyi</label><input name="addr" list="plc" value="{{p.get('addr','')}}" placeholder="Masalan: Payariq, Dahbed"><datalist id="plc">{% for x in places %}<option value="{{x}}">{% endfor %}</datalist></div>
+<div><label>Sertifikat</label><select name="cert"><option value="">Hammasi</option><option value="bor" {% if p.get('cert')=='bor' %}selected{% endif %}>Sertifikati bor</option><option value="yoq" {% if p.get('cert')=='yoq' %}selected{% endif %}>Sertifikati yo'q</option></select></div>
+<div><label>Sertifikat nomi (masalan: C1, IELTS)</label><input name="certq" value="{{p.get('certq','')}}" placeholder="C1, IELTS 7, Milliy A+"></div>
+<div><label>Qancha ishlamoqchi</label><select name="dur"><option value="">Hammasi</option>{% for o in F.duration %}<option {% if p.get('dur')==o %}selected{% endif %}>{{o}}</option>{% endfor %}</select></div><div><label>Tajriba</label><select name="exp"><option value="">Hammasi</option>{% for o in F.experience %}<option {% if p.get('exp')==o %}selected{% endif %}>{{o}}</option>{% endfor %}</select></div><div><label>Ta'lim</label><select name="edu"><option value="">Hammasi</option>{% for o in F.education %}<option {% if p.get('edu')==o %}selected{% endif %}>{{o}}</option>{% endfor %}</select></div><div><label>Biladigan tili</label><select name="lang"><option value="">Hammasi</option>{% for o in F.languages %}<option {% if p.get('lang')==o %}selected{% endif %}>{{o}}</option>{% endfor %}</select></div><div><label>Oilaviy holati</label><select name="marital"><option value="">Hammasi</option>{% for o in F.marital %}<option {% if p.get('marital')==o %}selected{% endif %}>{{o}}</option>{% endfor %}</select></div>
+<div style="max-width:110px"><label>Yoshi (dan)</label><input type="number" name="a1" min="14" max="80" value="{{p.get('a1','')}}"></div>
+<div style="max-width:110px"><label>Yoshi (gacha)</label><input type="number" name="a2" min="14" max="80" value="{{p.get('a2','')}}"></div>
+<div style="max-width:140px"><button>Ko'rsatish</button></div>{% if p %}<div style="max-width:120px"><a class="btn light" href="/panel">Tozalash</a></div>{% endif %}</form>
 <div class="card scroll"><h3>Topildi: {{found}}</h3>
-<table><tr><th>Sana</th><th>Nomzod</th><th>Yo'nalish</th><th>Yosh</th><th>Tajriba</th><th>Ta'lim</th><th>Maosh</th><th>Telefon</th><th>Holat</th></tr>
+<table><tr><th>Sana</th><th>Nomzod</th><th>Yo'nalish</th><th>Yosh</th><th>Yashash joyi</th><th>Tajriba</th><th>Ta'lim</th><th>Qancha ishlaydi</th><th>Sertifikat</th><th>Maosh</th><th>Telefon</th><th>Holat</th></tr>
 {% for r in rows %}{% set c=r.c %}<tr style="cursor:pointer" onclick="location='/panel/nomzod/{{c.id}}'">
 <td style="white-space:nowrap">{{c.created_at|lt}}</td><td><a href="/panel/nomzod/{{c.id}}"><b>{{c.fio}}</b></a>{% if r.d._resume_file %} <span title="Rezyume bor">📎</span>{% endif %}</td>
 <td>{{ "O'qituvchi" if c.kind=='teacher' else "Ma'muriyat" }}<div class="muted">{{c.position_name}}</div></td>
-<td>{{age_of(c.birth_date) or ''}}</td><td>{{r.d.experience or ''}}</td><td>{{r.d.education or ''}}</td><td>{{r.d.salary or ''}}</td>
+<td>{{age_of(c.birth_date) or ''}}</td><td style="max-width:200px;font-size:13px">{{ (r.d.address or '')[:70] }}{{ '…' if (r.d.address or '')|length>70 }}</td><td>{{r.d.experience or ''}}</td><td>{{r.d.education or ''}}</td><td>{{r.d.duration or ''}}</td><td style="max-width:220px;font-size:13px">{{ (r.d.certificates or '')[:80] }}{{ '…' if (r.d.certificates or '')|length>80 }}</td><td>{{r.d.salary or ''}}</td>
 <td style="white-space:nowrap"><a href="tel:{{c.phone}}" onclick="event.stopPropagation()">{{c.phone}}</a></td>
 <td><span class="tag {{STATUS_COLOR.get(c.status,'')}}">{{c.status}}</span></td></tr>
-{% else %}<tr><td colspan="9" class="muted">Nomzod topilmadi</td></tr>{% endfor %}</table></div>
+{% else %}<tr><td colspan="12" class="muted">Nomzod topilmadi</td></tr>{% endfor %}</table></div>
 {% endblock %}
