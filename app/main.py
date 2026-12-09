@@ -9,7 +9,7 @@ import datetime as dt
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, Request, Form
-from fastapi.responses import HTMLResponse, RedirectResponse, Response, FileResponse
+from fastapi.responses import JSONResponse, HTMLResponse, RedirectResponse, Response, FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
@@ -531,10 +531,12 @@ def set_status(req: Request, cid: int, status: str = Form(""), note: str = Form(
 
 
 @app.post("/panel/nomzod/{cid}/qaror")
-def decide(req: Request, cid: int, decision: str = Form(""), comment: str = Form("")):
+def decide(req: Request, cid: int, decision: str = Form(""), comment: str = Form(""), fast: int = Form(0)):
     if (r := need_login(req)):
         return r
     comment = comment.strip()[:3000]
+    if fast and not comment:
+        comment = "Ro'yxatdan tez saralandi (izohsiz)"
     if decision not in ("approve", "reject") or not comment:
         return go(f"/panel/nomzod/{cid}?xato=1#qaror")
     with SessionLocal() as s:
@@ -552,6 +554,8 @@ def decide(req: Request, cid: int, decision: str = Form(""), comment: str = Form
             c.status = new
         s.add(Note(candidate_id=cid, author=who(req), text=f"{title}. Izoh: {comment}"))
         s.commit()
+    if fast:
+        return JSONResponse({"ok": True, "status": new})
     return go(f"/panel/nomzod/{cid}")
 
 
