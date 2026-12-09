@@ -490,7 +490,8 @@ def panel(req: Request):
     sam = next((r for r in __import__("app.regions", fromlist=["REGIONS"]).REGIONS if r[0].startswith("Samarqand")), None)
     places = sorted(set((sam[1] + sam[2]) if sam else []))
     fresh = utcnow() - dt.timedelta(hours=24)
-    return render(req, "list.html", fresh=fresh, places=places, F=F, more=any(p.get(k) for k in ("addr", "cert", "certq", "dur", "exp", "edu", "lang", "a1", "a2", "marital")), rows=rows_view, found=len(rows), p=p, all_pos=all_pos, counts=counts,
+    today_s = dt.datetime.now(TZ).date().isoformat()
+    return render(req, "list.html", today_s=today_s, fresh=fresh, places=places, F=F, more=any(p.get(k) for k in ("addr", "cert", "certq", "dur", "exp", "edu", "lang", "a1", "a2", "marital")), rows=rows_view, found=len(rows), p=p, all_pos=all_pos, counts=counts,
                   new_today=new_today, total=total, nav=nav_for(req))
 
 
