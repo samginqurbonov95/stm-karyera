@@ -427,7 +427,48 @@ def query_candidates(s, p):
         if len(digits) >= 4:
             cond = cond | Candidate.phone.like(f"%{digits}%")
         q = q.where(cond)
-    return s.scalars(q.order_by(Candidate.created_at.desc())).all()
+    rows = s.scalars(q.order_by(Candidate.created_at.desc())).all()
+    return [c for c in rows if extra_match(c, p)]
+
+
+NO_CERT_RE = re.compile(r"^[\s\-–—.,]*(yo[`'’‘ʻʼ]?q|йўқ|йок|нет|no|none|mavjud emas|hozircha yo[`'’ʻ]?q|hech qanday|hechqanday|yoq)?[\s\-–—.,!]*$", re.I)
+
+
+def norm_txt(v):
+    return re.sub(r"[`'’‘ʻʼ\s]", "", (v or "").lower())
+
+
+def has_cert(v):
+    v = (v or "").strip()
+    return bool(v) and not NO_CERT_RE.match(v) and not re.match(r"^(hozircha\s+)?(yo[`'’‘ʻʼ]?q|mavjud emas)\b", v, re.I)
+
+
+def extra_match(c, p):
+    """JSON ichidagi anketa javoblari bo'yicha qo'shimcha filtrlar."""
+    keys = ("addr", "cert", "certq", "dur", "exp", "edu", "lang", "a1", "a2", "marital")
+    if not any(p.get(k) for k in keys):
+        return True
+    d = json.loads(c.data or "{}")
+    if (t := norm_txt(p.get("addr"))) and t not in norm_txt(d.get("address")):
+        return False
+    cert = d.get("certificates") or ""
+    if p.get("cert") == "bor" and not has_cert(cert):
+        return False
+    if p.get("cert") == "yoq" and has_cert(cert):
+        return False
+    if (t := (p.get("certq") or "").strip()) and t.lower() not in cert.lower():
+        return False
+    for key, fld in (("dur", "duration"), ("exp", "experience"), ("edu", "education"), ("marital", "marital")):
+        if p.get(key) and d.get(fld) != p[key]:
+            return False
+    if p.get("lang") and p["lang"] not in (d.get("languages") or []):
+        return False
+    age = age_of(c.birth_date)
+    if p.get("a1", "").isdigit() and (age is None or age < int(p["a1"])):
+        return False
+    if p.get("a2", "").isdigit() and (age is None or age > int(p["a2"])):
+        return False
+    return True
 
 
 @app.get("/panel", response_class=HTMLResponse)
@@ -443,7 +484,10 @@ def panel(req: Request):
         new_today = s.scalar(select(func.count(Candidate.id)).where(Candidate.created_at >= today))
         total = s.scalar(select(func.count(Candidate.id)))
     rows_view = [{"c": c, "d": json.loads(c.data or "{}")} for c in rows[:1000]]
-    return render(req, "list.html", rows=rows_view, found=len(rows), p=p, all_pos=all_pos, counts=counts,
+    F = {k: FIELD_MAP[k][3] for k in ("duration", "experience", "education", "languages", "marital")}
+    sam = next((r for r in __import__("app.regions", fromlist=["REGIONS"]).REGIONS if r[0].startswith("Samarqand")), None)
+    places = sorted(set((sam[1] + sam[2]) if sam else []))
+    return render(req, "list.html", places=places, F=F, more=any(p.get(k) for k in ("addr", "cert", "certq", "dur", "exp", "edu", "lang", "a1", "a2", "marital")), rows=rows_view, found=len(rows), p=p, all_pos=all_pos, counts=counts,
                   new_today=new_today, total=total, nav=nav_for(req))
 
 
