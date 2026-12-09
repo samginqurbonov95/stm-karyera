@@ -476,6 +476,7 @@ def panel(req: Request):
     if (r := need_login(req)):
         return r
     p = req.query_params
+    req.session["lastq"] = str(p)[:1500]   # oxirgi filtr — nomzod sahifasidan qaytganda tiklanadi
     with SessionLocal() as s:
         rows = query_candidates(s, p)
         all_pos = s.scalars(select(Position).order_by(Position.kind, Position.sort, Position.name)).all()
@@ -512,7 +513,7 @@ def candidate_page(req: Request, cid: int):
     tg = (data.get("telegram") or "").strip().lstrip("@").replace("https://t.me/", "")
     ig = (data.get("instagram") or "").strip().lstrip("@").replace("https://www.instagram.com/", "").replace("https://instagram.com/", "").strip("/")
     return render(req, "candidate.html", c=c, d=data, req_err=req.query_params.get("xato") == "1", answers=answers, notes=notes, same=same, tg=tg, ig=ig, nav=nav_for(req),
-                  back=req.headers.get("referer") if "/panel?" in (req.headers.get("referer") or "") else "/panel")
+                  back="/panel" + ("?" + req.session["lastq"] if req.session.get("lastq") else ""))
 
 
 @app.post("/panel/nomzod/{cid}/holat")
